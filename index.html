@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Notfallinfo</title>
+<style>
+body{margin:0;font:18px/1.45 system-ui,sans-serif;background:#fff;color:#111}
+main{max-width:34rem;margin:0 auto;padding:16px}
+h1{background:#b00020;color:#fff;margin:0;padding:16px;font-size:1.4rem;text-align:center}
+h2{font-size:1rem;border-bottom:2px solid #b00020;margin:22px 0 8px}
+p{margin:4px 0}
+a.tel{display:block;margin:6px 0;padding:12px;border:2px solid #111;border-radius:8px;color:#111;text-decoration:none;font-weight:600}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input,textarea{width:100%;box-sizing:border-box;font:inherit;padding:8px;border:1px solid #777;border-radius:6px}
+button{margin-top:14px;padding:12px 16px;font:inherit;border:0;border-radius:6px;background:#111;color:#fff}
+</style>
+</head>
+<body>
+<h1>NOTFALLINFO</h1>
+<main>
+<div id="view" hidden></div>
+<form id="form" hidden autocomplete="off">
+<p>Die Eingaben bleiben auf deinem Gerät. Es wird nichts hochgeladen.</p>
+<label for="f0">Name und Geburtsdatum</label><input id="f0">
+<label for="f1">Medikamente (eine Zeile je Medikament)</label><textarea id="f1" rows="5"></textarea>
+<label for="f2">Allergien und Erkrankungen (optional)</label><textarea id="f2" rows="2"></textarea>
+<label for="f3">Notfallkontakte (Name, darunter je Nummer eine Zeile)</label><textarea id="f3" rows="6"></textarea>
+<button type="submit">Link erzeugen</button>
+<div id="out" hidden>
+<label for="link">Link für den Chip</label><textarea id="link" rows="6" readonly></textarea>
+<p id="size"></p>
+<button type="button" id="copy">Link kopieren</button>
+<button type="button" id="test">Ansicht testen</button>
+</div>
+</form>
+</main>
+<script>
+var TITLES=['','Medikamente','Allergien und Erkrankungen','Notfallkontakte'];
+function enc(s){return encodeURIComponent(s.trim().replace(/\r/g,'')).replace(/_/g,'%5F').replace(/~/g,'%7E').replace(/%20/g,'_').replace(/%0A/g,'~').replace(/%2B/g,'+').replace(/%2F/g,'/').replace(/%3A/g,':').replace(/%2C/g,',')}
+function dec(s){return decodeURIComponent(s.replace(/_/g,'%20').replace(/~/g,'%0A'))}
+function add(parent,tag,text){var e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+function render(){
+  var view=document.getElementById('view'),form=document.getElementById('form');
+  var h=location.hash.slice(1);
+  view.textContent='';
+  view.hidden=!h;form.hidden=!!h;
+  if(!h)return;
+  try{
+    h.split(';').forEach(function(part,i){
+      var text=dec(part);
+      if(!text)return;
+      if(TITLES[i])add(view,'h2',TITLES[i]);
+      text.split('\n').forEach(function(line){
+        if(i===3&&/^\+?[0-9 \/\-]{5,}$/.test(line.trim())){
+          add(view,'a',line).className='tel';
+          view.lastChild.href='tel:'+line.replace(/[^0-9+]/g,'');
+        }else{
+          var p=add(view,'p',line);
+          if(i===0)p.style.fontWeight='700';
+        }
+      });
+    });
+  }catch(e){add(view,'p','Der Link ist unvollständig oder beschädigt.')}
+}
+document.getElementById('form').addEventListener('submit',function(ev){
+  ev.preventDefault();
+  var parts=[0,1,2,3].map(function(i){return enc(document.getElementById('f'+i).value)});
+  var url=location.href.split('#')[0]+'#'+parts.join(';');
+  document.getElementById('link').value=url;
+  var n=url.length;
+  document.getElementById('size').textContent=n+' Zeichen. '+(n<=480?'Passt auf NTAG215 und NTAG216.':n<=850?'Passt nur auf NTAG216.':'Zu lang, bitte kürzen.');
+  document.getElementById('out').hidden=false;
+});
+document.getElementById('copy').addEventListener('click',function(){
+  var t=document.getElementById('link');t.select();
+  if(navigator.clipboard)navigator.clipboard.writeText(t.value);else document.execCommand('copy');
+});
+document.getElementById('test').addEventListener('click',function(){location.href=document.getElementById('link').value});
+window.addEventListener('hashchange',render);
+render();
+</script>
+</body>
+</html>
